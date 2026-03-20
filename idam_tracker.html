@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>IDAM Learning Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+:root{--bg:#0d0f14;--surface:#151820;--surface2:#1c2030;--border:#2a2f42;--accent:#4f8ef7;--accent2:#7c5af7;--green:#3ddc84;--amber:#f5a623;--red:#f75a5a;--text:#e8eaf2;--muted:#6b7394;--mono:'IBM Plex Mono',monospace;--sans:'Noto Sans JP',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;padding:16px;max-width:480px;margin:0 auto;}
+.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-top:8px;}
+.header-title{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px;}
+.header-date{font-size:22px;font-weight:700;letter-spacing:-.02em;}
+.streak-badge{display:flex;flex-direction:column;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;min-width:64px;}
+.streak-num{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--amber);line-height:1;}
+.streak-label{font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:.05em;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;}
+.card-label{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;}
+.position-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;}
+.pos-item{background:var(--surface2);border-radius:10px;padding:10px 8px;text-align:center;}
+.pos-val{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--accent);line-height:1;}
+.pos-lbl{font-size:10px;color:var(--muted);margin-top:4px;}
+.progress-wrap{margin-bottom:14px;}
+.progress-header{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;}
+.progress-bar{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .6s cubic-bezier(.4,0,.2,1);}
+.theme-box{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:10px;}
+.theme-title{font-size:13px;font-weight:500;margin-bottom:2px;}
+.theme-sub{font-size:11px;color:var(--muted);}
+.material-list{display:flex;flex-direction:column;gap:6px;margin-bottom:4px;}
+.material-item{background:var(--surface2);border-radius:8px;padding:10px 12px;}
+.material-label{font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:3px;}
+.material-title{font-size:12px;color:var(--text);margin-bottom:4px;}
+.material-link{font-size:11px;color:var(--accent);text-decoration:none;word-break:break-all;}
+.session-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.session-tab{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;cursor:pointer;transition:all .15s;text-align:center;}
+.session-tab.active{border-color:var(--accent);background:rgba(79,142,247,.08);}
+.session-tab-title{font-size:12px;font-weight:500;margin-bottom:2px;}
+.session-tab-sub{font-size:10px;color:var(--muted);}
+.prompt-area{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:11px;line-height:1.8;color:var(--text);white-space:pre-wrap;word-break:break-all;margin-bottom:10px;font-family:var(--mono);max-height:200px;overflow-y:auto;}
+.copy-btn{width:100%;padding:13px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:var(--sans);font-size:13px;cursor:pointer;transition:all .15s;margin-bottom:10px;}
+.copy-btn:active{border-color:var(--accent);color:var(--accent);}
+.cta-btn{width:100%;padding:16px;border-radius:14px;border:none;background:var(--accent);color:#fff;font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;transition:all .15s;letter-spacing:.02em;}
+.cta-btn:active{transform:scale(.98);opacity:.9;}
+.cta-btn.done{background:var(--surface2);color:var(--green);border:1px solid var(--green);}
+.heatmap-grid{display:flex;flex-wrap:wrap;gap:4px;}
+.hm-cell{width:16px;height:16px;border-radius:3px;background:var(--surface2);}
+.hm-cell.done{background:var(--accent);}
+.hm-cell.today{outline:2px solid var(--amber);outline-offset:1px;}
+.log-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;}
+.log-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--surface2);border-radius:8px;font-size:12px;}
+.log-date{color:var(--muted);font-family:var(--mono);font-size:11px;}
+.log-tag{font-size:10px;padding:2px 8px;border-radius:99px;font-weight:500;}
+.tag-weekday{background:rgba(79,142,247,.15);color:var(--accent);}
+.tag-weekend{background:rgba(124,90,247,.15);color:var(--accent2);}
+.empty-log{font-size:12px;color:var(--muted);text-align:center;padding:16px;}
+.reset-row{display:flex;justify-content:center;margin-top:8px;margin-bottom:24px;}
+.reset-btn{font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;padding:4px 8px;text-decoration:underline;font-family:var(--sans);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.two-col .copy-btn{margin:0;}
+.notice{font-size:11px;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.7;}
+.notice b{color:var(--amber);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">IDAM Learning Tracker</div>
+    <div class="header-date" id="today-label">—</div>
+  </div>
+  <div class="streak-badge">
+    <div class="streak-num" id="streak-num">0</div>
+    <div class="streak-label">🔥 連続日数</div>
+  </div>
+</div>
+
+<div class="notice" id="file-notice" style="display:none">
+  <b>ログの保存について：</b> 学習記録後に「ログをコピー保存」を押してメモアプリに貼り付けてください。次回「ログを読み込む」で復元できます。
+</div>
+
+<!-- 現在地 -->
+<div class="card">
+  <div class="card-label">現在地</div>
+  <div class="position-grid">
+    <div class="pos-item"><div class="pos-val" id="phase-val">—</div><div class="pos-lbl">フェーズ</div></div>
+    <div class="pos-item"><div class="pos-val" id="week-val">—</div><div class="pos-lbl">Week</div></div>
+    <div class="pos-item"><div class="pos-val" id="day-val">—</div><div class="pos-lbl">経過日</div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-header"><span id="prog-label">フェーズ1進捗</span><span id="prog-pct">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="theme-box">
+    <div class="theme-title" id="theme-title">今日のテーマ</div>
+    <div class="theme-sub" id="theme-sub">—</div>
+  </div>
+</div>
+
+<!-- 今週の教材 -->
+<div class="card">
+  <div class="card-label">今週の教材</div>
+  <div class="material-list" id="material-list"></div>
+</div>
+
+<!-- セッション -->
+<div class="card">
+  <div class="card-label">セッション開始</div>
+  <div class="session-tabs">
+    <div class="session-tab active" id="tab-weekday" onclick="selectTab('weekday')">
+      <div class="session-tab-title">平日</div>
+      <div class="session-tab-sub">1時間 / クイズ中心</div>
+    </div>
+    <div class="session-tab" id="tab-weekend" onclick="selectTab('weekend')">
+      <div class="session-tab-title">週末</div>
+      <div class="session-tab-sub">3時間 / ハンズオン</div>
+    </div>
+  </div>
+  <div class="prompt-area" id="prompt-area">読み込み中...</div>
+  <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">📋 このプロンプトをコピーしてClaudeに貼り付ける</button>
+  <button class="cta-btn" id="done-btn" onclick="markDone()">✓ 今日の学習を記録する</button>
+</div>
+
+<!-- ヒートマップ -->
+<div class="card">
+  <div class="card-label">学習カレンダー（直近56日）</div>
+  <div class="heatmap-grid" id="heatmap"></div>
+</div>
+
+<!-- ログ -->
+<div class="card">
+  <div class="card-label">学習ログ</div>
+  <div class="log-list" id="log-list"><div class="empty-log">まだ記録がありません</div></div>
+  <div class="two-col">
+    <button class="copy-btn" onclick="exportLog()">📤 ログをコピー保存</button>
+    <button class="copy-btn" onclick="importLog()">📥 ログを読み込む</button>
+  </div>
+</div>
+
+<div class="reset-row">
+  <button class="reset-btn" onclick="resetAll()">データをリセット</button>
+</div>
+
+<script>
+const START = new Date('2026-04-01');
+
+const PROFILE = `【学習者プロフィール】
+- ITエンジニア実務3年以上（スクラムマスター経験あり）
+- AZ-104取得済み・Azureの基礎知識あり
+- IDAM・Entra IDは未経験からスタート
+- 学習スタイル：テキスト・過去問中心
+- 目標：Entra ID/IDAMを習得し技術発信・副業につなげる
+- 英語は読めるが日本語優先`;
+
+const ROADMAP = [
+  {
+    week:1, phase:1, block:'ブロック1：認証・ネットワーク基礎',
+    title:'TCP/IP・DNS・HTTP/Sのおさらい',
+    sub:'AZ-104の知識をベースに認証の前提知識を固める',
+    detail:['TCPとUDPの違いを整理する','DNSの名前解決の流れを追う','HTTPSの証明書検証の仕組みを理解する'],
+    materials:[
+      {label:'MS Learn', title:'コンピューター ネットワークの基礎', url:'https://learn.microsoft.com/ja-jp/training/modules/network-fundamentals/'},
+      {label:'Qiita', title:'インフラエンジニアが知るべきネットワーク基礎（TCP/IP）', url:'https://qiita.com/Hashimoto-Noriaki/items/44a768d8afe4ceb5be20'}
+    ],
+    prev:null, next:'認証と認可（AuthN/AuthZ）の違い'
+  },
+  {
+    week:2, phase:1, block:'ブロック1：認証・ネットワーク基礎',
+    title:'認証と認可（AuthN/AuthZ）の違い',
+    sub:'パスワード→トークン→証明書認証の流れ',
+    detail:['AuthNとAuthZを自分の言葉で説明できるようにする','パスワード・トークン・証明書それぞれの仕組みを比較する','セッションとトークンの違いを整理する'],
+    materials:[
+      {label:'MS Learn', title:'ID とアクセスの基礎 – 認証と認可', url:'https://learn.microsoft.com/ja-jp/training/modules/explore-basic-services-identity-types/'},
+      {label:'MS Learn', title:'Microsoft Entra ID の基本概念', url:'https://learn.microsoft.com/ja-jp/training/modules/understand-basic-azure-active-directory-concepts/'}
+    ],
+    prev:'TCP/IP・DNS・HTTP/Sのおさらい', next:'ID管理の概念・Active Directory基礎'
+  },
+  {
+    week:3, phase:1, block:'ブロック1：認証・ネットワーク基礎',
+    title:'ID管理の概念・Active Directory基礎',
+    sub:'オンプレADとEntra IDの違いを理解する',
+    detail:['ディレクトリサービスとは何かを理解する','オンプレADのドメイン・OU・GPOを把握する','Entra IDとオンプレADの関係性を整理する'],
+    materials:[
+      {label:'MS Learn', title:'Active Directory Domain Services の概要', url:'https://learn.microsoft.com/ja-jp/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview'},
+      {label:'MS Learn', title:'Microsoft Entra ID とは', url:'https://learn.microsoft.com/ja-jp/entra/fundamentals/whatis'}
+    ],
+    prev:'認証と認可（AuthN/AuthZ）の違い', next:'ゼロトラストの概念'
+  },
+  {
+    week:4, phase:1, block:'ブロック1：認証・ネットワーク基礎',
+    title:'ゼロトラストの概念',
+    sub:'境界型セキュリティとの違い・Entra IDの役割',
+    detail:['境界型セキュリティの問題点を理解する','ゼロトラストの3原則（検証・最小権限・侵害想定）を覚える','Entra IDがゼロトラストの核になる理由を説明できる'],
+    materials:[
+      {label:'MS Learn', title:'ゼロ トラストとは', url:'https://learn.microsoft.com/ja-jp/security/zero-trust/zero-trust-overview'},
+      {label:'MS Learn', title:'ゼロ トラスト ガイダンス センター', url:'https://learn.microsoft.com/ja-jp/security/zero-trust/'}
+    ],
+    prev:'ID管理の概念・Active Directory基礎', next:'Entra IDの基本構造'
+  },
+  {
+    week:5, phase:2, block:'ブロック2：Entra ID実践基礎',
+    title:'Entra IDの基本構造',
+    sub:'テナント・ドメイン・ユーザー・グループ',
+    detail:['テナントとディレクトリの違いを理解する','ユーザーとゲストユーザーの違いを把握する','セキュリティグループとM365グループの使い分けを学ぶ','Azureポータルでユーザー・グループを実際に作成する'],
+    materials:[
+      {label:'MS Learn（SC-300対応）', title:'ID 管理ソリューションを実装する', url:'https://learn.microsoft.com/ja-jp/training/paths/implement-identity-management-solution/'},
+      {label:'MS Learn', title:'Microsoft Entra ID でユーザーとグループを作成する', url:'https://learn.microsoft.com/ja-jp/training/modules/create-users-and-groups-in-azure-active-directory/'}
+    ],
+    prev:'ゼロトラストの概念', next:'OAuthとOIDCの仕組み'
+  },
+  {
+    week:6, phase:2, block:'ブロック2：Entra ID実践基礎',
+    title:'OAuthとOIDCの仕組み',
+    sub:'Googleログインの裏側で何が起きているか',
+    detail:['OAuth2.0の認可フローを図で理解する','OIDCがOAuthの上に何を追加しているかを把握する','アクセストークンとIDトークンの違いを整理する','Entra IDでApp Registrationを実際に作成する'],
+    materials:[
+      {label:'MS Learn', title:'Microsoft ID プラットフォームでのアプリの登録', url:'https://learn.microsoft.com/ja-jp/entra/identity-platform/quickstart-register-app'},
+      {label:'MS Learn', title:'OAuth 2.0 と OpenID Connect プロトコル', url:'https://learn.microsoft.com/ja-jp/entra/identity-platform/v2-protocols'}
+    ],
+    prev:'Entra IDの基本構造', next:'SAMLとOIDCの違い'
+  },
+  {
+    week:7, phase:2, block:'ブロック2：Entra ID実践基礎',
+    title:'SAMLとOIDCの違い',
+    sub:'エンタープライズSSOの使い分け',
+    detail:['SAMLのアサーション・SP・IdPの概念を理解する','SAMLとOIDCの使い分け基準を持つ','Entra IDでエンタープライズアプリのSSO設定を試みる'],
+    materials:[
+      {label:'MS Learn', title:'SAML プロトコルの概要', url:'https://learn.microsoft.com/ja-jp/entra/identity-platform/saml-protocol-reference'},
+      {label:'MS Learn', title:'エンタープライズ アプリケーションへの SAML ベースの SSO の構成', url:'https://learn.microsoft.com/ja-jp/entra/identity/enterprise-apps/configure-saml-single-sign-on'}
+    ],
+    prev:'OAuthとOIDCの仕組み', next:'MFAの種類と使い分け'
+  },
+  {
+    week:8, phase:2, block:'ブロック2：Entra ID実践基礎',
+    title:'MFAの種類と使い分け',
+    sub:'SMS・Authenticator・FIDO2のセキュリティ比較',
+    detail:['SMS MFAが弱い理由（SIMスワップ攻撃）を説明できる','TOTP・プッシュ通知・FIDO2の違いを理解する','Microsoft Authenticatorを設定してMFAを実際に体験する'],
+    materials:[
+      {label:'MS Learn', title:'多要素認証の展開を計画する', url:'https://learn.microsoft.com/ja-jp/entra/identity/authentication/howto-mfa-getstarted'},
+      {label:'MS Learn', title:'認証方法と機能', url:'https://learn.microsoft.com/ja-jp/entra/identity/authentication/concept-authentication-methods'}
+    ],
+    prev:'SAMLとOIDCの違い', next:'RBACの設計思想'
+  },
+  {
+    week:9, phase:2, block:'ブロック2：Entra ID実践基礎',
+    title:'RBACの設計思想',
+    sub:'最小権限の原則と実際の設計例',
+    detail:['最小権限の原則を具体例で説明できる','組み込みロールとカスタムロールの違いを理解する','スコープ（管理グループ・サブスクリプション・RG）を整理する','ブロック2総復習：条件付きアクセスの設計問題に挑戦する'],
+    materials:[
+      {label:'MS Learn', title:'Azure RBAC とは', url:'https://learn.microsoft.com/ja-jp/azure/role-based-access-control/overview'},
+      {label:'MS Learn', title:'条件付きアクセスとは', url:'https://learn.microsoft.com/ja-jp/entra/identity/conditional-access/overview'}
+    ],
+    prev:'MFAの種類と使い分け', next:'PowerShell基礎'
+  },
+  {
+    week:10, phase:3, block:'ブロック3：PowerShell・Graph API・総仕上げ',
+    title:'PowerShell基礎',
+    sub:'Microsoft.Graphモジュールで自動化入門',
+    detail:['変数・ループ・条件分岐の最低限を習得する','Microsoft.Graphモジュールをインストールしてサインインする','ユーザー一覧を取得するスクリプトをClaudeと一緒に作る'],
+    materials:[
+      {label:'MS Learn', title:'PowerShell の概要', url:'https://learn.microsoft.com/ja-jp/training/modules/introduction-to-powershell/'},
+      {label:'MS Learn', title:'Microsoft Graph PowerShell SDK の概要', url:'https://learn.microsoft.com/ja-jp/powershell/microsoftgraph/get-started'}
+    ],
+    prev:'RBACの設計思想', next:'Microsoft Graph API概念'
+  },
+  {
+    week:11, phase:3, block:'ブロック3：PowerShell・Graph API・総仕上げ',
+    title:'Microsoft Graph API概念',
+    sub:'REST APIとGraph Explorerの使い方',
+    detail:['Graph APIのエンドポイント体系を理解する','Graph ExplorerでGET /usersなどを実際に叩く','委任アクセスとアプリケーションアクセスの違いを理解する'],
+    materials:[
+      {label:'MS Learn', title:'Microsoft Graph の概要', url:'https://learn.microsoft.com/ja-jp/graph/overview'},
+      {label:'Graph Explorer', title:'Graph Explorer（実際にAPIを叩いて試せる）', url:'https://developer.microsoft.com/ja-jp/graph/graph-explorer'}
+    ],
+    prev:'PowerShell基礎', next:'PIM（Just-in-Timeアクセス）'
+  },
+  {
+    week:12, phase:3, block:'ブロック3：PowerShell・Graph API・総仕上げ',
+    title:'PIM（Just-in-Timeアクセス）',
+    sub:'常設管理者権限の危険性と対策',
+    detail:['常設特権がなぜ危険かをインシデント事例で理解する','JITアクセスの仕組みを把握する','PIMのロール割り当て・有効化・承認フローをAzureポータルで体験する'],
+    materials:[
+      {label:'MS Learn（SC-300対応）', title:'ID ガバナンス戦略を計画して実装する', url:'https://learn.microsoft.com/ja-jp/training/paths/plan-implement-identity-governance-strategy/'},
+      {label:'MS Learn', title:'Privileged Identity Management とは', url:'https://learn.microsoft.com/ja-jp/entra/id-governance/privileged-identity-management/pim-configure'}
+    ],
+    prev:'Microsoft Graph API概念', next:'SC-300試験範囲の把握'
+  },
+  {
+    week:13, phase:3, block:'ブロック3：PowerShell・Graph API・総仕上げ',
+    title:'SC-300試験範囲の把握',
+    sub:'重要トピックを整理して弱点を特定する',
+    detail:['SC-300の出題比率を確認する（ID実装40%・認証管理25%等）','Claudeに模擬問題5問を出してもらい弱点を把握する','残り3週間の補強計画を立てる'],
+    materials:[
+      {label:'MS Learn（公式学習ガイド）', title:'試験 SC-300 学習ガイド', url:'https://learn.microsoft.com/ja-jp/credentials/certifications/resources/study-guides/sc-300'},
+      {label:'MS Learn（コース全体）', title:'SC-300T00-A: Microsoft ID およびアクセス管理者', url:'https://learn.microsoft.com/ja-jp/training/courses/sc-300t00'}
+    ],
+    prev:'PIM（Just-in-Timeアクセス）', next:'ゼロトラスト設計の実践'
+  },
+  {
+    week:14, phase:3, block:'ブロック3：PowerShell・Graph API・総仕上げ',
+    title:'ゼロトラスト設計の実践',
+    sub:'条件付きアクセスの実践的設計',
+    detail:['「100人規模の企業がEntra IDを導入する」実践問題に取り組む','条件付きアクセスのポリシー設計（場所・デバイス・リスク）を考える','総合ハンズオン：ユーザー作成→グループ→CA→PIM を一連で試す'],
+    materials:[
+      {label:'MS Learn', title:'条件付きアクセス ポリシーを構築する', url:'https://learn.microsoft.com/ja-jp/entra/identity/conditional-access/concept-conditional-access-policies'},
+      {label:'MS Learn', title:'認証とアクセス ソリューションを実装する（SC-300対応）', url:'https://learn.microsoft.com/ja-jp/training/paths/implement-authentication-access-management-solution/'}
+    ],
+    prev:'SC-300試験範囲の把握', next:'苦手トピックの集中補強'
+  },
+  {
+    week:15, phase:3, block:'ブロック3：PowerShell・Graph API・総仕上げ',
+    title:'苦手トピックの集中補強',
+    sub:'Claudeに弱点を洗い出してもらう',
+    detail:['「私の理解を確認するための質問を10問出して」とClaudeに依頼する','間違えた問題を深掘りして理解を固める','SC-300模擬問題10問に挑戦する'],
+    materials:[
+      {label:'MS Learn（公式学習ガイド）', title:'試験 SC-300 学習ガイド（最終確認用）', url:'https://learn.microsoft.com/ja-jp/credentials/certifications/resources/study-guides/sc-300'},
+      {label:'MS Learn', title:'Microsoft Entra ID を監視して保守する（SC-300対応）', url:'https://learn.microsoft.com/ja-jp/training/paths/plan-implement-identity-governance-strategy/'}
+    ],
+    prev:'ゼロトラスト設計の実践', next:'フェーズ1総まとめ'
+  },
+  {
+    week:16, phase:3, block:'ブロック3：PowerShell・Graph API・総仕上げ',
+    title:'フェーズ1総まとめ',
+    sub:'全体振り返りとフェーズ2準備',
+    detail:['16週で学んだことをClaudeに向けて口頭説明しフィードバックをもらう','「SC-300レベルの問題を出して」と依頼して実力を確認する','「フェーズ2の学習計画を提案して」とClaudeに依頼する'],
+    materials:[
+      {label:'MS Learn（認定資格ページ）', title:'Microsoft 認定: Identity and Access Administrator Associate', url:'https://learn.microsoft.com/ja-jp/credentials/certifications/identity-and-access-administrator/'},
+      {label:'MS Learn（全SC-300コース）', title:'SC-300T00-A コース一覧（最終確認）', url:'https://learn.microsoft.com/ja-jp/training/courses/sc-300t00'}
+    ],
+    prev:'苦手トピックの集中補強', next:null
+  }
+];
+
+function toDateStr(d){return d.toISOString().slice(0,10);}
+function calcPos(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const start=new Date(START);start.setHours(0,0,0,0);
+  const diff=Math.floor((today-start)/86400000);
+  if(diff<0)return{notStarted:true,diff};
+  const week=Math.min(Math.floor(diff/7)+1,16);
+  return{notStarted:false,week,phase:ROADMAP[week-1].phase,day:diff+1,data:ROADMAP[week-1]};
+}
+function loadLog(){try{const r=localStorage.getItem('idam_log4');return r?JSON.parse(r):[];}catch{return[];}}
+function saveLog(log){try{localStorage.setItem('idam_log4',JSON.stringify(log));}catch{}}
+function calcStreak(log){
+  if(!log.length)return 0;
+  const dates=new Set(log.map(e=>e.date));
+  let s=0;const today=new Date();
+  for(let i=0;i<365;i++){
+    const d=new Date(today);d.setDate(d.getDate()-i);
+    if(dates.has(toDateStr(d)))s++;else if(i>0)break;
+  }
+  return s;
+}
+
+let selectedTab='weekday';
+function selectTab(t){
+  selectedTab=t;
+  document.getElementById('tab-weekday').classList.toggle('active',t==='weekday');
+  document.getElementById('tab-weekend').classList.toggle('active',t==='weekend');
+  updatePrompt();
+}
+
+function buildPrompt(pos,type){
+  if(pos.notStarted){
+    return `学習開始は2026年4月1日です。\nあと${Math.abs(pos.diff)}日でスタートします！`;
+  }
+  const d=pos.data;
+  const prevStr=d.prev?`前週 Week${pos.week-1}：${d.prev}`:'（今週が初週です）';
+  const nextStr=d.next?`来週 Week${pos.week+1}：${d.next}`:'（最終週です）';
+  const detailStr=d.detail.map((x,i)=>`  ${i+1}. ${x}`).join('\n');
+  const materialStr=d.materials.map(m=>`  ・[${m.label}]「${m.title}」\n    ${m.url}`).join('\n');
+
+  const header=`${PROFILE}
+
+【現在地】
+- フェーズ${pos.phase} / Week${pos.week} / 学習${pos.day}日目
+- ${d.block}
+- ${prevStr}
+- 今週：${d.title}（${d.sub}）
+- ${nextStr}
+
+【今週の学習内容】
+${detailStr}
+
+【今週の教材（先に読んでからセッションを始めてください）】
+${materialStr}`;
+
+  if(type==='weekday'){
+    return header+`
+
+【平日セッション・1時間】
+上記の教材を読んだ前提で進めること。余計な前置き不要、すぐ始めること。
+1. 今日のテーマを2〜3文で説明する
+2. 確認クイズを3問出す（1問ずつ、私が答えたら次へ）
+3. 間違えた問題は深掘り解説する（脱線・追加質問OK）
+4. 最後に「今日の一言まとめ」を出して終わる`;
+  }else{
+    return header+`
+
+【週末セッション・3時間】
+上記の教材を読んだ前提で進めること。余計な前置き不要、すぐ始めること。
+1. 今週の内容を5問でテストする（1問ずつ）
+2. 間違えた問題だけ深掘り解説する（脱線・追加質問OK）
+3. Azureポータルのハンズオン課題を1つ出す（具体的な手順付きで）
+4. 来週の教材を予告して終わる`;
+  }
+}
+
+function updatePrompt(){
+  document.getElementById('prompt-area').textContent=buildPrompt(calcPos(),selectedTab);
+}
+
+function copyPrompt(){
+  const text=document.getElementById('prompt-area').textContent;
+  const flash=()=>{
+    const btn=document.getElementById('copy-btn');
+    btn.textContent='✓ コピーしました！Claudeに貼り付けてください';
+    setTimeout(()=>{btn.textContent='📋 このプロンプトをコピーしてClaudeに貼り付ける';},3000);
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(flash).catch(()=>fbCopy(text,flash));
+  }else fbCopy(text,flash);
+}
+function fbCopy(text,cb){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.cssText='position:fixed;opacity:0;top:0;left:0;';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand('copy');cb();}catch(e){}
+  document.body.removeChild(ta);
+}
+
+function markDone(){
+  const log=loadLog();
+  const today=toDateStr(new Date());
+  if(log.some(e=>e.date===today)){
+    const btn=document.getElementById('done-btn');
+    btn.textContent='今日はもう記録済みです';btn.classList.add('done');return;
+  }
+  const pos=calcPos();
+  log.unshift({date:today,type:selectedTab,week:pos.notStarted?0:pos.week,phase:pos.notStarted?0:pos.phase});
+  saveLog(log);render();
+}
+
+function exportLog(){
+  const text='IDAM_LOG::'+JSON.stringify(loadLog());
+  const cb=()=>alert('ログをコピーしました。メモアプリに貼り付けて保存してください。');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(cb).catch(()=>fbCopy(text,cb));
+  }else fbCopy(text,cb);
+}
+function importLog(){
+  const input=prompt('保存したログ文字列（IDAM_LOG::で始まる）を貼り付けてください：');
+  if(!input)return;
+  if(!input.startsWith('IDAM_LOG::')){alert('形式が正しくありません。');return;}
+  try{
+    const log=JSON.parse(input.slice('IDAM_LOG::'.length));
+    saveLog(log);render();alert('ログを復元しました（'+log.length+'件）');
+  }catch{alert('読み込みに失敗しました。');}
+}
+function resetAll(){
+  if(confirm('学習ログをすべて削除しますか？')){localStorage.removeItem('idam_log4');render();}
+}
+
+function renderMaterials(data){
+  const el=document.getElementById('material-list');
+  if(!data){el.innerHTML='<div style="font-size:12px;color:var(--muted);padding:8px">—</div>';return;}
+  el.innerHTML=data.materials.map(m=>`
+    <div class="material-item">
+      <div class="material-label">${m.label}</div>
+      <div class="material-title">${m.title}</div>
+      <a class="material-link" href="${m.url}" target="_blank">${m.url}</a>
+    </div>`).join('');
+}
+
+function renderHeatmap(log){
+  const dates=new Set(log.map(e=>e.date));
+  const grid=document.getElementById('heatmap');grid.innerHTML='';
+  const today=new Date();const ts=toDateStr(today);
+  for(let i=55;i>=0;i--){
+    const d=new Date(today);d.setDate(d.getDate()-i);
+    const ds=toDateStr(d);
+    const c=document.createElement('div');c.className='hm-cell';c.title=ds;
+    if(dates.has(ds))c.classList.add('done');
+    if(ds===ts)c.classList.add('today');
+    grid.appendChild(c);
+  }
+}
+
+function renderLog(log){
+  const el=document.getElementById('log-list');
+  if(!log.length){el.innerHTML='<div class="empty-log">まだ記録がありません</div>';return;}
+  el.innerHTML=log.slice(0,20).map(e=>`
+    <div class="log-item">
+      <span>${e.type==='weekday'?'平日':'週末'} / Week${e.week} / Ph${e.phase}</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span class="log-tag ${e.type==='weekday'?'tag-weekday':'tag-weekend'}">${e.type==='weekday'?'平日':'週末'}</span>
+        <span class="log-date">${e.date}</span>
+      </div>
+    </div>`).join('');
+}
+
+function render(){
+  const pos=calcPos();const log=loadLog();
+  const now=new Date();
+  const days=['日','月','火','水','木','金','土'];
+  document.getElementById('today-label').textContent=`${now.getMonth()+1}月${now.getDate()}日（${days[now.getDay()]}）`;
+  document.getElementById('streak-num').textContent=calcStreak(log);
+
+  if(pos.notStarted){
+    ['phase-val','week-val','day-val'].forEach(id=>document.getElementById(id).textContent='—');
+    document.getElementById('theme-title').textContent='学習開始まで待機中';
+    document.getElementById('theme-sub').textContent='2026年4月1日にスタートします';
+    document.getElementById('prog-pct').textContent='0%';
+    document.getElementById('prog-fill').style.width='0%';
+    renderMaterials(null);
+  }else{
+    const d=pos.data;
+    document.getElementById('phase-val').textContent=pos.phase;
+    document.getElementById('week-val').textContent=pos.week;
+    document.getElementById('day-val').textContent=pos.day;
+    document.getElementById('theme-title').textContent=d.title;
+    document.getElementById('theme-sub').textContent=d.sub;
+    const pct=Math.round(((pos.week-1)/16)*100);
+    document.getElementById('prog-pct').textContent=pct+'%';
+    document.getElementById('prog-fill').style.width=pct+'%';
+    document.getElementById('prog-label').textContent=`フェーズ${pos.phase}進捗`;
+    renderMaterials(d);
+  }
+
+  const btn=document.getElementById('done-btn');
+  const ts=toDateStr(new Date());
+  if(log.some(e=>e.date===ts)){btn.textContent='✓ 今日は記録済み';btn.classList.add('done');}
+  else{btn.textContent='✓ 今日の学習を記録する';btn.classList.remove('done');}
+
+  document.getElementById('file-notice').style.display=(location.protocol==='file:')?'block':'none';
+  updatePrompt();renderHeatmap(log);renderLog(log);
+}
+
+render();
+</script>
+</body>
+</html>
